@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>KAZ Key</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline' 'self';style-src 'unsafe-inline';img-src 'self' data:;connect-src https://api.github.com 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KAZ Key"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#17181b">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#17181b;--card:#212327;--ink:#e8e6e1;--mut:#a0a2a9;--line:#40434b;--gold:#d9a253;--err:#ff7b6b;--ok:#5fc48a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",sans-serif;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:620px;margin:auto;-webkit-text-size-adjust:100%}
+h1{font-size:20px;margin:0;flex:1}p{margin:0;color:var(--mut)}
+section,.gr{display:grid;gap:12px}
+button,input,textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:46px;width:100%}
+button{padding:10px 14px;font-weight:600;cursor:pointer}button:active{filter:brightness(1.25)}button:disabled{opacity:.45}
+input,textarea{padding:10px 12px}textarea{font:13px/1.4 Menlo,Consolas,monospace;word-break:break-all;resize:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.y{background:var(--gold);border-color:var(--gold);color:#17181b}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:14px}.top button{width:auto;min-height:40px;padding:6px 12px;font-weight:400}
+.r{display:flex;gap:8px}.r>*{flex:1}
+.seg button{font-weight:400}.seg .on{background:var(--gold);color:#17181b;font-weight:600;border-color:var(--gold)}
+dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 10px;padding:12px;border:1px solid var(--line);border-radius:10px}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.m{white-space:pre-line;overflow-wrap:anywhere}.m.e{color:var(--err)}.m.ok{color:var(--ok)}.m.w{color:var(--gold)}
+#sy{font-size:13px;margin-bottom:12px}
+.k{text-align:left;font-weight:400;padding:10px 12px;display:block}.k b{display:block}.k span{display:block;color:var(--mut);font-size:14px}.k.near b::after{content:" · sắp hết hạn";color:var(--err);font-weight:400}.k.old{opacity:.6}
+</style></head><body>
+<section id="set" hidden><h1>Cài đặt lần đầu</h1>
+<p id="home">Hãy bấm nút Chia sẻ của Safari, chọn "Thêm vào MH chính", rồi mở KAZ Key từ màn hình chính và làm tiếp ở đó.</p>
+<label>Mã cài đặt lấy từ công cụ trên máy tính<textarea id="sc" rows="5" placeholder="KAZSET..." autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><button class="y" id="sb">Tiếp tục</button><div class="m" id="sm" role="alert"></div></section>
+<section id="lock" hidden><h1>KAZ Key</h1><form id="lf" style="display:grid;gap:12px"><input type="text" name="username" value="KAZ Key" autocomplete="username" hidden><label>Mật khẩu<input type="password" id="pw" autocomplete="current-password"></label><button class="y" id="lb">Mở khoá</button></form><div class="m" id="lm" role="alert"></div><button id="rs" style="font-weight:400">Cài đặt lại từ đầu</button></section>
+<main id="app" hidden>
+<div class="top"><h1 id="tt">Tạo key</h1><button id="tab">Danh sách khách</button><button id="lk">Khoá</button></div>
+<p id="sy" role="status"></p>
+<section id="mk">
+<label>Mã khách gửi<textarea id="code" rows="3" placeholder="KAZREQ..." autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+<div class="r"><button id="ps">Dán mã</button><button id="cl" style="font-weight:400">Xoá trắng</button></div>
+<dl id="inf" hidden><dt>Họ tên</dt><dd id="n"></dd><dt>Điện thoại</dt><dd id="p"></dd><dt>Email</dt><dd id="e"></dd><dt>Mã máy</dt><dd id="mc"></dd><dt>Máy</dt><dd id="hw"></dd></dl>
+<div class="m" id="msg" role="status"></div>
+<div id="go" class="gr" hidden><div class="r seg" id="term"><button data-v="d">Đến ngày</button><button data-v="f">Vĩnh viễn</button></div><input type="date" id="dt" aria-label="Ngày hết hạn"><input id="nt" placeholder="Ghi chú (không bắt buộc)" maxlength="200"><button class="y" id="mkb">Tạo key</button></div>
+<div id="out" class="gr" hidden><textarea id="key" rows="5" readonly aria-label="Key"></textarea><div class="r"><button class="y" id="sh">Chia sẻ</button><button id="cp">Chép key</button></div></div>
+</section>
+<section id="ls" hidden><input id="q" placeholder="Tìm tên, số điện thoại, mã máy" type="search"><p id="ct"></p><div id="li" style="display:grid;gap:8px"></div></section>
+</main>
+<script>
+'use strict';
+var API='https://api.github.com',$=function(i){return document.getElementById(i)},te=new TextEncoder(),td=new TextDecoder(),C=crypto.subtle;
+var K=null,rows={},req=null,term='d',busy=false,again=false,hid=0;
+function b64(b){var s='';b=new Uint8Array(b);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function un(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var b=new Uint8Array(s.length);for(var i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b}
+function cat(a,b){var r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r}
+function get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}}
+function put(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function say(i,t,c){$(i).textContent=t;$(i).className='m '+(c||'')}
+/* mã hoá: AES-CBC rồi HMAC-SHA256, giống hệt công cụ trên máy tính */
+async function keys(e,m){return{e:await C.importKey('raw',e,'AES-CBC',false,['encrypt','decrypt']),m:await C.importKey('raw',m,{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}}
+async function seal(k,t){var iv=crypto.getRandomValues(new Uint8Array(16)),b=cat(iv,new Uint8Array(await C.encrypt({name:'AES-CBC',iv:iv},k.e,te.encode(t))));return b64(cat(b,new Uint8Array(await C.sign('HMAC',k.m,b))))}
+async function open_(k,s){var b=un(s.trim()),n=b.length-32;if(n<32||!await C.verify('HMAC',k.m,b.slice(n),b.slice(0,n)))throw Error('mac');return td.decode(await C.decrypt({name:'AES-CBC',iv:b.slice(0,16)},k.e,b.slice(16,n)))}
+async function unlock(code,pw){
+ var m=/^KAZSET\.([\w-]+)\.([\w-]+)$/.exec(code);if(!m)throw Error('code');
+ var base=await C.importKey('raw',te.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']),d=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(m[1]),iterations:600000},base,512));
+ var o=JSON.parse(await open_(await keys(d.slice(0,32),d.slice(32)),m[2])),raw=await C.importKey('raw',un(o.d),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ var h=async function(t){return new Uint8Array(await C.sign('HMAC',raw,te.encode(t)))};
+ return{t:o.t,r:o.r,s:await C.importKey('jwk',{kty:'EC',crv:'P-256',d:o.d,x:o.x,y:o.y},{name:'ECDSA',namedCurve:'P-256'},false,['sign']),k:await keys(await h('KAZ_SYNC_ENC'),await h('KAZ_SYNC_MAC'))}}
+/* mã đăng ký */
+function clean(s){return String(s===undefined||s===null?'':s).replace(/\p{C}/gu,' ').trim().replace(/^[=@\-' ]+/,'').slice(0,200)}
+async function parse(c){c=c.replace(/\s+/g,'');
+ var m=/KAZREQ\.([\w-]+)\.([0-9a-f]{6})/.exec(c);
+ if(!m)throw Error(/^([2-9A-HJ-NP-Z]{4}-?){4}$/i.test(c)?'Đây mới là MÃ MÁY, chưa có tên, số điện thoại, email.\nHãy nhờ khách điền thông tin, bấm "Tạo mã đăng ký" rồi gửi cả đoạn bắt đầu bằng KAZREQ.':'Đây không phải mã đăng ký. Mã đúng là đoạn dài bắt đầu bằng KAZREQ.');
+ var h=Array.from(new Uint8Array(await C.digest('SHA-256',te.encode(m[1]))).slice(0,3)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('');
+ if(h!==m[2])throw Error('Mã bị thiếu hoặc sai ký tự. Hãy nhờ khách chép lại đủ cả đoạn.');
+ var d=JSON.parse(td.decode(un(m[1]))),g=function(k){return clean(d[k])},r={n:g('n'),p:g('p'),e:g('e'),m:g('m')};
+ if(!/^([2-9A-HJ-NP-Z]{4}-){3}[2-9A-HJ-NP-Z]{4}$/.test(r.m))throw Error('Mã máy trong mã đăng ký không đúng.');
+ r.i=['Tên máy: '+g('pc'),g('hw'),g('cpu'),g('os'),'SketchUp '+g('su'),'KAZ_SCENE '+g('v')].filter(Boolean).join('; ');return r}
+/* danh sách: mỗi dòng [mã key, ngày cấp, hết hạn, họ tên, điện thoại, email, mã máy, thông tin máy, ghi chú, key] */
+function z(n){return('0'+n).slice(-2)}
+function iso(d){return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+function vn(s){return s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
+function un_vn(s){var m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
+function when(r){var m=/^\D(\d{12})/.exec(r[0]);return m?m[1]:un_vn(r[1])}
+function list(){return Object.keys(rows).map(function(i){return rows[i]}).sort(function(a,b){return when(a)<when(b)?-1:1})}
+function tel(s){s=s.replace(/\D/g,'');return s.indexOf('84')===0&&s.length>9?'0'+s.slice(2):s}
+function warn(r){var l=list(),mine=l.filter(function(x){return x[6]===r.m}).pop(),o={};l.forEach(function(x){if(x[6]!==r.m&&((tel(r.p)&&tel(x[4])===tel(r.p))||(r.e&&x[5].toLowerCase()===r.e.toLowerCase())))o[x[6]]=x});var k=Object.keys(o),s='';
+ if(k.length)s='CHÚ Ý: khách này đã có key cho '+k.length+' máy KHÁC:\n'+k.map(function(i){return i+' ('+o[i][3]+', cấp '+o[i][1]+', thời hạn '+o[i][2]+')'}).join('\n')+'\n';
+ if(mine)s+='Máy này đã có key: '+mine[3]+', cấp '+mine[1]+', thời hạn '+mine[2]+'.';return{s:s.trim(),other:k.length>0,mine:mine}}
+function next(mine){var d=new Date(),x=mine&&un_vn(mine[2]);if(x&&x>iso(d))d=new Date(x+'T12:00:00');d.setFullYear(d.getFullYear()+1);return iso(d)}
+async function read(){var c=$('code').value;$('out').hidden=$('go').hidden=true;$('inf').hidden=true;req=null;if(!c.trim())return say('msg','Dán mã khách gửi (đoạn bắt đầu bằng KAZREQ), thông tin tự hiện ra.');
+ try{var r=await parse(c);if(c!==$('code').value)return;req=r;['n','p','e'].forEach(function(i){$(i).textContent=r[i]});$('mc').textContent=r.m;$('hw').textContent=r.i;$('inf').hidden=false;var w=warn(r);say('msg',w.s||'Khách mới, máy này chưa có key.',w.s?(w.other?'e':'w'):'ok');$('dt').value=next(w.mine);$('nt').value='';setTerm('d');$('go').hidden=false}
+ catch(e){say('msg',e instanceof SyntaxError||e.name==='InvalidCharacterError'?'Mã đăng ký bị hỏng.':e.message,'e')}}
+function setTerm(v){term=v;[].forEach.call($('term').children,function(b){b.classList.toggle('on',b.dataset.v===v)});$('dt').style.display=v==='d'?'':'none'}
+async function make(){var r=req,x=term==='d'?$('dt').value:'',now=new Date(),day=iso(now);if(!r)return;if(term==='d'&&!(x>day))return say('msg','Ngày hết hạn phải sau hôm nay.','e');
+ var w=warn(r);if(w.s&&!confirm(w.s+'\n\nVẫn tạo key mới?'))return;$('mkb').disabled=true;
+ try{var id='P'+day.slice(2).replace(/-/g,'')+z(now.getHours())+z(now.getMinutes())+z(now.getSeconds())+Array.from(crypto.getRandomValues(new Uint8Array(2))).map(function(x){return('0'+x.toString(16)).slice(-2)}).join(''),s='KAZ1.'+b64(te.encode(JSON.stringify({i:id,m:r.m,n:r.n,d:day.replace(/-/g,''),x:x.replace(/-/g,'')})));
+  var key=s+'.'+b64(await C.sign({name:'ECDSA',hash:'SHA-256'},K.s,te.encode(s))),row=[id,vn(day),x?vn(x):'Vĩnh viễn',r.n,r.p,r.e,r.m,r.i,clean($('nt').value),key];
+  var q=get('kaz_q');q[id]=await seal(K.k,JSON.stringify(row));put('kaz_q',q);rows[id]=row;$('key').value=key;$('go').hidden=true;$('out').hidden=false;say('msg','Đã tạo key cho '+r.n+'. Bấm Chia sẻ để gửi qua Zalo.','ok');sync()}
+ catch(e){say('msg','Không tạo được key: '+e.message,'e')}$('mkb').disabled=false}
+async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){var a=$('key');a.value=t;a.select();document.execCommand('copy')}}
+/* đồng bộ: mỗi key là một file đã mã hoá trong kho riêng, chỉ thêm, không sửa nên hai bên không đụng nhau */
+async function gh(p,o){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+K.t,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'};var r=await fetch(API+'/repos/'+K.r+p,o);if(r.status===401)throw Error('Mã GitHub đã hết hạn hoặc bị thu hồi, hãy cài đặt lại từ máy tính.');return r}
+async function sync(){if(!K)return;if(busy){again=true;return}busy=true;var me=K,left=function(){return Object.keys(get('kaz_q')).length};$('sy').textContent='Đang đồng bộ...';
+ try{var t=await gh('/git/trees/HEAD?recursive=1');if(!t.ok)throw Error('GitHub báo lỗi '+t.status);var have={};(await t.json()).tree.forEach(function(f){var m=/^k\/([A-Z]\d{12}[\w-]*)\.txt$/.exec(f.path);if(m)have[m[1]]=f.sha});
+  var b=get('kaz_b'),need=Object.keys(have).filter(function(i){return!b[i]});
+  for(var i=0;i<need.length;i+=6){await Promise.all(need.slice(i,i+6).map(async function(id){var r=await gh('/git/blobs/'+have[id],{raw:1});if(!r.ok)throw Error('GitHub báo lỗi '+r.status);var s=await r.text(),x;try{x=JSON.parse(await open_(me.k,s))}catch(e){return}if(x[0]===id){b[id]=s;rows[id]=x}}))}
+  put('kaz_b',b);var q=get('kaz_q');
+  for(var id in q){if(!have[id]){for(var n=0;;n++){var r=await gh('/contents/k/'+id+'.txt',{method:'PUT',body:JSON.stringify({message:'k',content:btoa(q[id])})});if(r.ok||r.status===422)break;if(r.status!==409||n>3)throw Error('GitHub báo lỗi '+r.status);await new Promise(function(f){setTimeout(f,700)})}}
+   b=get('kaz_b');b[id]=q[id];put('kaz_b',b);var q2=get('kaz_q');delete q2[id];put('kaz_q',q2)}
+  if(K===me){var d=new Date();$('sy').textContent='Đã đồng bộ lúc '+z(d.getHours())+':'+z(d.getMinutes())}}
+ catch(e){if(K===me)$('sy').textContent=(e instanceof TypeError?'Chưa có mạng.':e.message)+(left()?' Còn '+left()+' key chờ gửi về máy tính, đã lưu trong điện thoại.':'')}
+ busy=false;if(K===me&&!$('ls').hidden)draw();if(again){again=false;sync()}}
+function draw(){var q=$('q').value.trim().toLowerCase(),all=list().reverse(),L=$('li'),now=iso(new Date()),nx=iso(new Date(Date.now()+30*864e5));L.textContent='';$('ct').textContent=all.length+' key đã cấp. Bấm vào một khách để chép lại key.';
+ all.filter(function(r){return!q||r.slice(0,9).join(' ').toLowerCase().indexOf(q)>=0}).slice(0,200).forEach(function(r){var b=document.createElement('button'),x=un_vn(r[2]);b.className='k'+(x&&x<now?' old':x&&x<nx?' near':'');[['b',r[3]],['span',r[4]+(r[5]?' · '+r[5]:'')],['span',r[6]+' · thời hạn '+r[2]],['span',r[8]]].forEach(function(p){if(p[1]){var e=document.createElement(p[0]);e.textContent=p[1];b.append(e)}});b.onclick=async function(){await copy(r[9]);$('ct').textContent='Đã chép key của '+r[3]+'.'};L.append(b)})}
+function show(i){['set','lock','app'].forEach(function(x){$(x).hidden=x!==i})}
+function lock(){K=null;rows={};req=null;$('code').value=$('key').value=$('pw').value='';$('li').textContent='';$('inf').hidden=true;say('lm','');show('lock')}
+function tab(l){$('ls').hidden=!l;$('mk').hidden=l;$('tt').textContent=l?'Khách hàng':'Tạo key';$('tab').textContent=l?'Tạo key':'Danh sách khách';if(l){draw();sync()}}
+$('sb').onclick=function(){var c=$('sc').value.replace(/\s+/g,'');if(!/^KAZSET\.[\w-]+\.[\w-]+$/.test(c))return say('sm','Mã cài đặt không đúng. Hãy chép lại đủ cả đoạn bắt đầu bằng KAZSET.','e');localStorage.setItem('kaz_set',c);$('sc').value='';show('lock')};
+$('lf').onsubmit=async function(v){v.preventDefault();$('lb').disabled=true;say('lm','Đang mở...');
+ try{var k=await unlock(localStorage.getItem('kaz_set')||'',$('pw').value);rows={};var a=Object.assign({},get('kaz_b'),get('kaz_q'));for(var i in a)try{rows[i]=JSON.parse(await open_(k.k,a[i]))}catch(e){}K=k;$('pw').value='';show('app');tab(false);read();sync()}
+ catch(e){say('lm','Mật khẩu không đúng, hoặc mã cài đặt bị chép thiếu.','e')}$('lb').disabled=false};
+$('rs').onclick=function(){var n=Object.keys(get('kaz_q')).length;if(confirm((n?'CHÚ Ý: còn '+n+' key chưa gửi về máy tính, sẽ bị xoá khỏi điện thoại.\n\n':'')+'Xoá cài đặt trên điện thoại này? Danh sách trên máy tính vẫn còn.')){['kaz_set','kaz_b','kaz_q'].forEach(function(k){localStorage.removeItem(k)});start()}};
+$('lk').onclick=lock;$('tab').onclick=function(){tab($('ls').hidden)};$('q').oninput=draw;$('code').oninput=read;$('mkb').onclick=make;$('term').onclick=function(e){if(e.target.dataset.v)setTerm(e.target.dataset.v)};
+$('ps').onclick=async function(){try{$('code').value=await navigator.clipboard.readText();read()}catch(e){$('code').focus();say('msg','Hãy nhấn giữ vào ô trên rồi chọn Dán.')}};$('cl').onclick=function(){$('code').value='';read()};
+$('cp').onclick=async function(){await copy($('key').value);say('msg','Đã chép key.','ok')};$('sh').onclick=async function(){try{await navigator.share({text:$('key').value})}catch(e){if(e.name!=='AbortError'){await copy($('key').value);say('msg','Đã chép key, hãy dán vào Zalo.','ok')}}};
+document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else if(K){if(Date.now()-hid>3e5)lock();else sync()}});window.addEventListener('online',function(){sync()});setInterval(function(){if(K&&!document.hidden)sync()},60000);
+function start(){show(localStorage.getItem('kaz_set')?'lock':'set')}
+$('home').hidden=navigator.standalone!==false;start();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script></body></html>
