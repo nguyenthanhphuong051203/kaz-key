@@ -23,6 +23,7 @@ dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 10px;padding:12p
 .m{white-space:pre-line;overflow-wrap:anywhere}.m.e{color:var(--err)}.m.ok{color:var(--ok)}.m.w{color:var(--gold)}
 #sy{font-size:13px;margin-bottom:12px}
 .k{text-align:left;font-weight:400;padding:10px 12px;display:block}.k b{display:block}.k span{display:block;color:var(--mut);font-size:14px}.k.near b::after{content:" · sắp hết hạn";color:var(--err);font-weight:400}.k.old{opacity:.6}
+h2{font-size:16px;margin:8px 0 0}#ch button{padding:10px 2px;font-size:14px}.x{color:var(--err);margin-top:14px}
 </style></head><body>
 <section id="set" hidden><h1>Cài đặt lần đầu</h1>
 <p id="home">Hãy bấm nút Chia sẻ của Safari, chọn "Thêm vào MH chính", rồi mở KAZ Key từ màn hình chính và làm tiếp ở đó.</p>
@@ -40,11 +41,15 @@ dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 10px;padding:12p
 <div id="out" class="gr" hidden><textarea id="key" rows="5" readonly aria-label="Key"></textarea><div class="r"><button class="y" id="sh">Chia sẻ</button><button id="cp">Chép key</button></div></div>
 </section>
 <section id="ls" hidden><input id="q" placeholder="Tìm tên, số điện thoại, mã máy" type="search"><p id="ct"></p><div id="li" style="display:grid;gap:8px"></div></section>
+<section id="cu" hidden><button id="bk" style="font-weight:400">‹ Về danh sách</button><dl id="cd"></dl><div class="m" id="cm" role="status"></div>
+<div class="r"><button id="csh">Chia sẻ key</button><button id="ccp">Chép key</button></div>
+<h2>Gia hạn</h2><div class="r seg" id="ch"><button data-m="1">+1 tháng</button><button data-m="3">+3 tháng</button><button data-m="6">+6 tháng</button><button data-m="12">+1 năm</button></div><input type="date" id="cdt" aria-label="Hết hạn mới"><div class="r"><button class="y" id="cs">Lưu thời hạn</button><button id="cf">Vĩnh viễn</button></div>
+<button class="x" id="cx"></button></section>
 </main>
 <script>
 'use strict';
 var API='https://api.github.com',$=function(i){return document.getElementById(i)},te=new TextEncoder(),td=new TextDecoder(),C=crypto.subtle;
-var K=null,rows={},R=null,req=null,term='d',busy=false,again=false,hid=0;
+var K=null,rows={},R=null,D=null,cur=null,ck='',req=null,term='d',busy=false,again=false,hid=0;
 function b64(b){var s='';b=new Uint8Array(b);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function un(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var b=new Uint8Array(s.length);for(var i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b}
 function cat(a,b){var r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r}
@@ -60,7 +65,7 @@ async function unlock(code,pw){
  var base=await C.importKey('raw',te.encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']),d=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(m[1]),iterations:600000},base,512));
  var o=JSON.parse(await open_(await keys(d.slice(0,32),d.slice(32)),m[2])),raw=await C.importKey('raw',un(o.d),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  var h=async function(t){return new Uint8Array(await C.sign('HMAC',raw,te.encode(t)))};
- return{t:o.t,r:o.r,s:await C.importKey('jwk',{kty:'EC',crv:'P-256',d:o.d,x:o.x,y:o.y},{name:'ECDSA',namedCurve:'P-256'},false,['sign']),k:await keys(await h('KAZ_SYNC_ENC'),await h('KAZ_SYNC_MAC'))}}
+ return{t:o.t,r:o.r,v:await C.importKey('jwk',{kty:'EC',crv:'P-256',x:o.x,y:o.y},{name:'ECDSA',namedCurve:'P-256'},false,['verify']),s:await C.importKey('jwk',{kty:'EC',crv:'P-256',d:o.d,x:o.x,y:o.y},{name:'ECDSA',namedCurve:'P-256'},false,['sign']),k:await keys(await h('KAZ_SYNC_ENC'),await h('KAZ_SYNC_MAC'))}}
 /* mã đăng ký */
 function clean(s){return String(s===undefined||s===null?'':s).replace(/\p{C}/gu,' ').trim().replace(/^[=@\-' ]+/,'').slice(0,200)}
 async function parse(c){c=c.replace(/\s+/g,'');
@@ -77,7 +82,7 @@ function iso(d){return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
 function vn(s){return s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
 function un_vn(s){var m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
 function when(r){var m=/^\D(\d{12})/.exec(r[0]);return m?m[1]:un_vn(r[1])}
-/* gia hạn, thu hồi làm trên máy tính: đè lên thời hạn ghi lúc cấp */
+/* gia hạn, thu hồi: đè lên thời hạn ghi lúc cấp */
 function list(){return Object.keys(rows).map(function(i){var r=rows[i],v=R&&R[i];if(v===undefined||v===null)return r;r=r.slice();r[2]=v[0]==='x'?'Đã thu hồi':v?v.slice(6)+'/'+v.slice(4,6)+'/'+v.slice(0,4):'Vĩnh viễn';return r}).sort(function(a,b){return when(a)<when(b)?-1:1})}
 function tel(s){s=s.replace(/\D/g,'');return s.indexOf('84')===0&&s.length>9?'0'+s.slice(2):s}
 function warn(r){var l=list(),mine=l.filter(function(x){return x[6]===r.m}).pop(),o={};l.forEach(function(x){if(x[6]!==r.m&&((tel(r.p)&&tel(x[4])===tel(r.p))||(r.e&&x[5].toLowerCase()===r.e.toLowerCase())))o[x[6]]=x});var k=Object.keys(o),s='';
@@ -94,32 +99,65 @@ async function make(){var r=req,x=term==='d'?$('dt').value:'',now=new Date(),day
   var key=s+'.'+b64(await C.sign({name:'ECDSA',hash:'SHA-256'},K.s,te.encode(s))),row=[id,vn(day),x?vn(x):'Vĩnh viễn',r.n,r.p,r.e,r.m,r.i,clean($('nt').value),key];
   var q=get('kaz_q');q[id]=await seal(K.k,JSON.stringify(row));put('kaz_q',q);rows[id]=row;$('key').value=key;$('go').hidden=true;$('out').hidden=false;say('msg','Đã tạo key cho '+r.n+'. Bấm Chia sẻ để gửi qua Zalo.','ok');sync()}
  catch(e){say('msg','Không tạo được key: '+e.message,'e')}$('mkb').disabled=false}
-async function rights(l){var o={};for(var i in rows){var h=Array.from(new Uint8Array(await C.digest('SHA-256',te.encode('KAZ_SCENE|'+i))).slice(0,8)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('');if(typeof l[h]==='string')o[i]=l[h]}R=o}
+/* Danh sách gia hạn, thu hồi có chữ ký, giống lớp Rights của công cụ trên máy tính. m: {mã băm: [giá trị, lúc sửa]} */
+async function tag(i){return Array.from(new Uint8Array(await C.digest('SHA-256',te.encode('KAZ_SCENE|'+i))).slice(0,8)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+function stamp(p){var t=new Date().toISOString().replace(/\D/g,'').slice(0,14);return p&&t<=p?String(+p+1):t}
+async function readD(k,s){try{s=s.trim();var p=s.split('.');if(p.length!==3||p[0]!=='KAZD1'||!await C.verify({name:'ECDSA',hash:'SHA-256'},k.v,un(p[2]),te.encode(p[0]+'.'+p[1])))return null;var o=JSON.parse(td.decode(un(p[1]))),m={};for(var i in o.l)m[i]=[o.l[i],o.s&&o.s[i]||o.t];return{t:o.t,m:m,raw:s}}catch(e){return null}}
+async function writeD(k,m,after){var o={t:stamp(after),l:{},s:{}};for(var i in m){o.l[i]=m[i][0];o.s[i]=m[i][1]}var b='KAZD1.'+b64(te.encode(JSON.stringify(o)));return{t:o.t,m:m,raw:b+'.'+b64(await C.sign({name:'ECDSA',hash:'SHA-256'},k.s,te.encode(b)))}}
+function mix(a,b){var m=Object.assign({},a);for(var i in b)if(!m[i]||b[i][1]>m[i][1]||(b[i][1]===m[i][1]&&b[i][0]>m[i][0]))m[i]=b[i];return m}
+function same(a,b){var k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(function(i){return b[i]&&a[i][0]===b[i][0]&&a[i][1]===b[i][1]})}
+function saveD(up){put('kaz_d',{raw:D.raw,up:up})}
+function wait(){var d=get('kaz_d');return!!d.raw&&!d.up}
+async function rights(){var o={},m=D?D.m:{};for(var i in rows){var v=m[await tag(i)];if(v)o[i]=v[0]}R=o}
+async function syncD(me){var at=me.r.split('/')[0]+'/kaz-key';
+ for(var n=0;;n++){var r=await gh('/contents/ds.txt',{},at),web=null,sha;if(r.ok){var j=await r.json();sha=j.sha;web=await readD(me,atob(j.content.replace(/\s/g,'')))}else if(r.status!==404)throw Error('GitHub báo lỗi '+r.status);
+  var c=D,m=mix(c?c.m:{},web?web.m:{}),out=null;if(!c&&!web)return;
+  if(web&&same(m,web.m))out=web;else if(c&&same(m,c.m)&&(!web||c.t>web.t))out=c;else out=await writeD(me,m,c&&web?(c.t>web.t?c.t:web.t):(c||web).t);
+  if(K!==me)return;if(D!==c)continue;D=out;saveD(out===web);if(out===web)return;
+  var b={message:'k',content:btoa(out.raw)};if(sha)b.sha=sha;r=await gh('/contents/ds.txt',{method:'PUT',body:JSON.stringify(b)},at);
+  if(r.ok){if(K===me&&D===out)saveD(true);return}if((r.status!==409&&r.status!==422)||n>4)throw Error('GitHub báo lỗi '+r.status);await new Promise(function(f){setTimeout(f,700)})}}
+/* items: {mã key: giá trị} */
+async function change(items){var k=K,c=D,m=Object.assign({},c?c.m:{});for(var i in items){var g=await tag(i);m[g]=[items[i],stamp(m[g]&&m[g][1])]}var o=await writeD(k,m,c?c.t:'');if(K!==k)return;if(D!==c)return change(items);D=o;saveD(false);await rights();await detail();sync()}
+function body(r){return JSON.parse(td.decode(un(r[9].split('.')[1])))}
+function expOf(r){var v=R&&R[r[0]];return typeof v==='string'?v.replace(/^x/,''):body(r).x}
+/* key ký lại với thời hạn mới, để gửi được cho khách dùng plugin cũ hơn 1.5 */
+async function keyOf(r){var b=body(r),x=expOf(r);if(b.x===x)return r[9];b.x=x;var s='KAZ1.'+b64(te.encode(JSON.stringify(b)));return s+'.'+b64(await C.sign({name:'ECDSA',hash:'SHA-256'},K.s,te.encode(s)))}
+function old(r){var m=/KAZ_SCENE (\d+)\.(\d+)/.exec(r[7]);return!!m&&m[1]*100+ +m[2]<105}
+function row(){return list().filter(function(r){return r[0]===cur})[0]}
+function off(r){return r[2]==='Đã thu hồi'}
+async function detail(){if($('cu').hidden||!K)return;var r=row(),d=$('cd');if(!r)return;ck=off(r)?'':await keyOf(r);d.textContent='';[['Họ tên',r[3]],['Điện thoại',r[4]],['Email',r[5]],['Mã máy',r[6]],['Máy',r[7]],['Ngày cấp',r[1]],['Thời hạn',r[2]],['Ghi chú',r[8]]].forEach(function(p){if(p[1])['dt','dd'].forEach(function(t,i){var e=document.createElement(t);e.textContent=p[i];d.append(e)})});
+ $('ccp').disabled=$('csh').disabled=!ck;$('cx').textContent=off(r)?'Khôi phục quyền':'Thu hồi quyền';$('cx').className=off(r)?'':'x'}
+function plus(n){var x=expOf(row()),t=iso(new Date()),d;x=x?x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6):t;if(x<t)x=t;d=new Date(x+'T12:00:00');var day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
+function openC(i){cur=i;$('ls').hidden=true;$('cu').hidden=false;$('cdt').value=plus(12);say('cm','');scrollTo(0,0);return detail()}
+async function extend(x){var r=row(),o={};o[cur]=x;await change(o);say('cm','Đã đổi thời hạn của '+r[3]+' thành '+(x?vn(x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6)):'vĩnh viễn')+'. '+(old(r)?'Khách đăng ký từ plugin cũ hơn 1.5: hãy bấm Chia sẻ key để gửi key mới.':'Plugin của khách tự nhận khi có mạng.'),'ok')}
+async function revoke(){var r=row(),b=off(r),o={},w=r[3]+', '+r[4]+'\nMáy '+r[6],n=old(r)?'\n\nCHÚ Ý: khách đăng ký từ bản plugin cũ hơn 1.5, bản đó không nhận được thay đổi này.':'';
+ if(!confirm((b?'Khôi phục quyền cho khách này?\n\n'+w:'Thu hồi quyền của khách này?\n\n'+w+'\n\nMọi key của máy này sẽ ngừng dùng được. Có thể khôi phục lại sau.')+n))return;
+ if(b)o[cur]=expOf(r);else list().forEach(function(x){if(x[6]===r[6]&&!off(x))o[x[0]]='x'+expOf(x)});await change(o);say('cm',b?'Đã khôi phục quyền cho '+r[3]+'.':'Đã thu hồi quyền của '+r[3]+'. Plugin của khách bị khoá phần xuất ở lần kiểm tra tới, khi máy khách có mạng.','ok')}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){var a=$('key');a.value=t;a.select();document.execCommand('copy')}}
 /* đồng bộ: mỗi key là một file đã mã hoá trong kho riêng, chỉ thêm, không sửa nên hai bên không đụng nhau */
 async function gh(p,o,repo){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+K.t,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'};var r=await fetch(API+'/repos/'+(repo||K.r)+p,o);if(r.status===401)throw Error('Mã GitHub đã hết hạn hoặc bị thu hồi, hãy cài đặt lại từ máy tính.');return r}
 async function sync(){if(!K)return;if(busy){again=true;return}busy=true;var me=K,left=function(){return Object.keys(get('kaz_q')).length};$('sy').textContent='Đang đồng bộ...';
- try{var t=await gh('/git/trees/HEAD?recursive=1');if(!t.ok)throw Error('GitHub báo lỗi '+t.status);var have={};(await t.json()).tree.forEach(function(f){var m=/^k\/([A-Z]\d{12}[\w-]*)\.txt$/.exec(f.path);if(m)have[m[1]]=f.sha});
+ try{var t=await gh('/git/trees/HEAD?recursive=1');if(!t.ok)throw Error('GitHub báo lỗi '+t.status);await syncD(me);var have={};(await t.json()).tree.forEach(function(f){var m=/^k\/([A-Z]\d{12}[\w-]*)\.txt$/.exec(f.path);if(m)have[m[1]]=f.sha});
   var b=get('kaz_b'),need=Object.keys(have).filter(function(i){return!b[i]});
   for(var i=0;i<need.length;i+=6){await Promise.all(need.slice(i,i+6).map(async function(id){var r=await gh('/git/blobs/'+have[id],{raw:1});if(!r.ok)throw Error('GitHub báo lỗi '+r.status);var s=await r.text(),x;try{x=JSON.parse(await open_(me.k,s))}catch(e){return}if(x[0]===id){b[id]=s;rows[id]=x}}))}
   put('kaz_b',b);var q=get('kaz_q');
   for(var id in q){if(!have[id]){for(var n=0;;n++){var r=await gh('/contents/k/'+id+'.txt',{method:'PUT',body:JSON.stringify({message:'k',content:btoa(q[id])})});if(r.ok||r.status===422)break;if(r.status!==409||n>3)throw Error('GitHub báo lỗi '+r.status);await new Promise(function(f){setTimeout(f,700)})}}
    b=get('kaz_b');b[id]=q[id];put('kaz_b',b);var q2=get('kaz_q');delete q2[id];put('kaz_q',q2)}
-  var w=await gh('/contents/ds.txt',{raw:1},me.r.split('/')[0]+'/kaz-key');if(w.ok){var l=JSON.parse(td.decode(un((await w.text()).trim().split('.')[1]))).l;put('kaz_d',l);await rights(l)}
+  await rights();
   if(K===me){var d=new Date();$('sy').textContent='Đã đồng bộ lúc '+z(d.getHours())+':'+z(d.getMinutes())}}
- catch(e){if(K===me)$('sy').textContent=(e instanceof TypeError?'Chưa có mạng.':e.message)+(left()?' Còn '+left()+' key chờ gửi về máy tính, đã lưu trong điện thoại.':'')}
- busy=false;if(K===me&&!$('ls').hidden)draw();if(again){again=false;sync()}}
-function draw(){var q=$('q').value.trim().toLowerCase(),all=list().reverse(),L=$('li'),now=iso(new Date()),nx=iso(new Date(Date.now()+30*864e5));L.textContent='';$('ct').textContent=all.length+' key đã cấp. Bấm vào một khách để chép lại key.';
- all.filter(function(r){return!q||r.slice(0,9).join(' ').toLowerCase().indexOf(q)>=0}).slice(0,200).forEach(function(r){var b=document.createElement('button'),x=un_vn(r[2]);b.className='k'+(r[2]==='Đã thu hồi'||x&&x<now?' old':x&&x<nx?' near':'');[['b',r[3]],['span',r[4]+(r[5]?' · '+r[5]:'')],['span',r[6]+' · thời hạn '+r[2]],['span',r[8]]].forEach(function(p){if(p[1]){var e=document.createElement(p[0]);e.textContent=p[1];b.append(e)}});b.onclick=async function(){await copy(r[9]);$('ct').textContent='Đã chép key của '+r[3]+'.'};L.append(b)})}
+ catch(e){if(K===me)$('sy').textContent=(e instanceof TypeError?'Chưa có mạng.':e.message)+(left()?' Còn '+left()+' key chờ gửi về máy tính, đã lưu trong điện thoại.':'')+(wait()?' Gia hạn, thu hồi vừa làm chưa gửi đi, sẽ tự gửi khi có mạng.':'')}
+ busy=false;if(K===me){if(!$('ls').hidden)draw();detail()}if(again){again=false;sync()}}
+function draw(){var q=$('q').value.trim().toLowerCase(),all=list().reverse(),L=$('li'),now=iso(new Date()),nx=iso(new Date(Date.now()+30*864e5));L.textContent='';$('ct').textContent=all.length+' key đã cấp. Bấm vào một khách để gia hạn, thu hồi hoặc chép key.';
+ all.filter(function(r){return!q||r.slice(0,9).join(' ').toLowerCase().indexOf(q)>=0}).slice(0,200).forEach(function(r){var b=document.createElement('button'),x=un_vn(r[2]);b.className='k'+(r[2]==='Đã thu hồi'||x&&x<now?' old':x&&x<nx?' near':'');[['b',r[3]],['span',r[4]+(r[5]?' · '+r[5]:'')],['span',r[6]+' · '+(off(r)?'':'thời hạn ')+r[2]],['span',r[8]]].forEach(function(p){if(p[1]){var e=document.createElement(p[0]);e.textContent=p[1];b.append(e)}});b.onclick=function(){openC(r[0])};L.append(b)})}
 function show(i){['set','lock','app'].forEach(function(x){$(x).hidden=x!==i})}
-function lock(){K=null;rows={};R=null;req=null;$('code').value=$('key').value=$('pw').value='';$('li').textContent='';$('inf').hidden=true;say('lm','');show('lock')}
-function tab(l){$('ls').hidden=!l;$('mk').hidden=l;$('tt').textContent=l?'Khách hàng':'Tạo key';$('tab').textContent=l?'Tạo key':'Danh sách khách';if(l){draw();sync()}}
+function lock(){K=null;rows={};R=D=cur=req=null;ck='';$('cd').textContent='';$('code').value=$('key').value=$('pw').value='';$('li').textContent='';$('inf').hidden=true;say('lm','');show('lock')}
+function tab(l){cur=null;$('cu').hidden=true;$('ls').hidden=!l;$('mk').hidden=l;$('tt').textContent=l?'Khách hàng':'Tạo key';$('tab').textContent=l?'Tạo key':'Danh sách khách';if(l){draw();sync()}}
 $('sb').onclick=function(){var c=$('sc').value.replace(/\s+/g,'');if(!/^KAZSET\.[\w-]+\.[\w-]+$/.test(c))return say('sm','Mã cài đặt không đúng. Hãy chép lại đủ cả đoạn bắt đầu bằng KAZSET.','e');localStorage.setItem('kaz_set',c);$('sc').value='';show('lock')};
 $('lf').onsubmit=async function(v){v.preventDefault();$('lb').disabled=true;say('lm','Đang mở...');
- try{var k=await unlock(localStorage.getItem('kaz_set')||'',$('pw').value);rows={};var a=Object.assign({},get('kaz_b'),get('kaz_q'));for(var i in a)try{rows[i]=JSON.parse(await open_(k.k,a[i]))}catch(e){}await rights(get('kaz_d'));K=k;$('pw').value='';show('app');tab(false);read();sync()}
+ try{var k=await unlock(localStorage.getItem('kaz_set')||'',$('pw').value);rows={};var a=Object.assign({},get('kaz_b'),get('kaz_q'));for(var i in a)try{rows[i]=JSON.parse(await open_(k.k,a[i]))}catch(e){}D=await readD(k,get('kaz_d').raw||'');await rights();K=k;$('pw').value='';show('app');tab(false);read();sync()}
  catch(e){say('lm','Mật khẩu không đúng, hoặc mã cài đặt bị chép thiếu.','e')}$('lb').disabled=false};
-$('rs').onclick=function(){var n=Object.keys(get('kaz_q')).length;if(confirm((n?'CHÚ Ý: còn '+n+' key chưa gửi về máy tính, sẽ bị xoá khỏi điện thoại.\n\n':'')+'Xoá cài đặt trên điện thoại này? Danh sách trên máy tính vẫn còn.')){['kaz_set','kaz_b','kaz_q','kaz_d'].forEach(function(k){localStorage.removeItem(k)});start()}};
-$('lk').onclick=lock;$('tab').onclick=function(){tab($('ls').hidden)};$('q').oninput=draw;$('code').oninput=read;$('mkb').onclick=make;$('term').onclick=function(e){if(e.target.dataset.v)setTerm(e.target.dataset.v)};
+$('rs').onclick=function(){var n=Object.keys(get('kaz_q')).length;if(confirm((n?'CHÚ Ý: còn '+n+' key chưa gửi về máy tính, sẽ bị xoá khỏi điện thoại.\n\n':'')+(wait()?'CHÚ Ý: gia hạn, thu hồi vừa làm chưa gửi đi, sẽ bị mất.\n\n':'')+'Xoá cài đặt trên điện thoại này? Danh sách trên máy tính vẫn còn.')){['kaz_set','kaz_b','kaz_q','kaz_d'].forEach(function(k){localStorage.removeItem(k)});start()}};
+$('lk').onclick=lock;$('tab').onclick=function(){tab($('ls').hidden&&$('cu').hidden)};$('bk').onclick=function(){tab(true)};$('ch').onclick=function(e){if(e.target.dataset.m)$('cdt').value=plus(+e.target.dataset.m)};$('cx').onclick=revoke;$('cs').onclick=function(){var x=$('cdt').value;if(!(x>iso(new Date())))return say('cm','Ngày hết hạn phải sau hôm nay.','e');return extend(x.replace(/-/g,''))};$('cf').onclick=function(){if(confirm('Đổi thành vĩnh viễn cho '+row()[3]+'?'))return extend('')};$('ccp').onclick=async function(){await copy(ck);say('cm','Đã chép key.','ok')};$('csh').onclick=async function(){try{await navigator.share({text:ck})}catch(e){if(e.name!=='AbortError'){await copy(ck);say('cm','Đã chép key, hãy dán vào Zalo.','ok')}}};$('q').oninput=draw;$('code').oninput=read;$('mkb').onclick=make;$('term').onclick=function(e){if(e.target.dataset.v)setTerm(e.target.dataset.v)};
 $('ps').onclick=async function(){try{$('code').value=await navigator.clipboard.readText();read()}catch(e){$('code').focus();say('msg','Hãy nhấn giữ vào ô trên rồi chọn Dán.')}};$('cl').onclick=function(){$('code').value='';read()};
 $('cp').onclick=async function(){await copy($('key').value);say('msg','Đã chép key.','ok')};$('sh').onclick=async function(){try{await navigator.share({text:$('key').value})}catch(e){if(e.name!=='AbortError'){await copy($('key').value);say('msg','Đã chép key, hãy dán vào Zalo.','ok')}}};
 document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else if(K){if(Date.now()-hid>3e5)lock();else sync()}});window.addEventListener('online',function(){sync()});setInterval(function(){if(K&&!document.hidden)sync()},60000);
