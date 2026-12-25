@@ -44,7 +44,7 @@ dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 10px;padding:12p
 <script>
 'use strict';
 var API='https://api.github.com',$=function(i){return document.getElementById(i)},te=new TextEncoder(),td=new TextDecoder(),C=crypto.subtle;
-var K=null,rows={},req=null,term='d',busy=false,again=false,hid=0;
+var K=null,rows={},R=null,req=null,term='d',busy=false,again=false,hid=0;
 function b64(b){var s='';b=new Uint8Array(b);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function un(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var b=new Uint8Array(s.length);for(var i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b}
 function cat(a,b){var r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r}
@@ -77,7 +77,8 @@ function iso(d){return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
 function vn(s){return s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)}
 function un_vn(s){var m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
 function when(r){var m=/^\D(\d{12})/.exec(r[0]);return m?m[1]:un_vn(r[1])}
-function list(){return Object.keys(rows).map(function(i){return rows[i]}).sort(function(a,b){return when(a)<when(b)?-1:1})}
+/* gia hạn, thu hồi làm trên máy tính: đè lên thời hạn ghi lúc cấp */
+function list(){return Object.keys(rows).map(function(i){var r=rows[i],v=R&&R[i];if(v===undefined||v===null)return r;r=r.slice();r[2]=v[0]==='x'?'Đã thu hồi':v?v.slice(6)+'/'+v.slice(4,6)+'/'+v.slice(0,4):'Vĩnh viễn';return r}).sort(function(a,b){return when(a)<when(b)?-1:1})}
 function tel(s){s=s.replace(/\D/g,'');return s.indexOf('84')===0&&s.length>9?'0'+s.slice(2):s}
 function warn(r){var l=list(),mine=l.filter(function(x){return x[6]===r.m}).pop(),o={};l.forEach(function(x){if(x[6]!==r.m&&((tel(r.p)&&tel(x[4])===tel(r.p))||(r.e&&x[5].toLowerCase()===r.e.toLowerCase())))o[x[6]]=x});var k=Object.keys(o),s='';
  if(k.length)s='CHÚ Ý: khách này đã có key cho '+k.length+' máy KHÁC:\n'+k.map(function(i){return i+' ('+o[i][3]+', cấp '+o[i][1]+', thời hạn '+o[i][2]+')'}).join('\n')+'\n';
@@ -93,9 +94,10 @@ async function make(){var r=req,x=term==='d'?$('dt').value:'',now=new Date(),day
   var key=s+'.'+b64(await C.sign({name:'ECDSA',hash:'SHA-256'},K.s,te.encode(s))),row=[id,vn(day),x?vn(x):'Vĩnh viễn',r.n,r.p,r.e,r.m,r.i,clean($('nt').value),key];
   var q=get('kaz_q');q[id]=await seal(K.k,JSON.stringify(row));put('kaz_q',q);rows[id]=row;$('key').value=key;$('go').hidden=true;$('out').hidden=false;say('msg','Đã tạo key cho '+r.n+'. Bấm Chia sẻ để gửi qua Zalo.','ok');sync()}
  catch(e){say('msg','Không tạo được key: '+e.message,'e')}$('mkb').disabled=false}
+async function rights(l){var o={};for(var i in rows){var h=Array.from(new Uint8Array(await C.digest('SHA-256',te.encode('KAZ_SCENE|'+i))).slice(0,8)).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('');if(typeof l[h]==='string')o[i]=l[h]}R=o}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){var a=$('key');a.value=t;a.select();document.execCommand('copy')}}
 /* đồng bộ: mỗi key là một file đã mã hoá trong kho riêng, chỉ thêm, không sửa nên hai bên không đụng nhau */
-async function gh(p,o){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+K.t,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'};var r=await fetch(API+'/repos/'+K.r+p,o);if(r.status===401)throw Error('Mã GitHub đã hết hạn hoặc bị thu hồi, hãy cài đặt lại từ máy tính.');return r}
+async function gh(p,o,repo){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+K.t,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'};var r=await fetch(API+'/repos/'+(repo||K.r)+p,o);if(r.status===401)throw Error('Mã GitHub đã hết hạn hoặc bị thu hồi, hãy cài đặt lại từ máy tính.');return r}
 async function sync(){if(!K)return;if(busy){again=true;return}busy=true;var me=K,left=function(){return Object.keys(get('kaz_q')).length};$('sy').textContent='Đang đồng bộ...';
  try{var t=await gh('/git/trees/HEAD?recursive=1');if(!t.ok)throw Error('GitHub báo lỗi '+t.status);var have={};(await t.json()).tree.forEach(function(f){var m=/^k\/([A-Z]\d{12}[\w-]*)\.txt$/.exec(f.path);if(m)have[m[1]]=f.sha});
   var b=get('kaz_b'),need=Object.keys(have).filter(function(i){return!b[i]});
@@ -103,19 +105,20 @@ async function sync(){if(!K)return;if(busy){again=true;return}busy=true;var me=K
   put('kaz_b',b);var q=get('kaz_q');
   for(var id in q){if(!have[id]){for(var n=0;;n++){var r=await gh('/contents/k/'+id+'.txt',{method:'PUT',body:JSON.stringify({message:'k',content:btoa(q[id])})});if(r.ok||r.status===422)break;if(r.status!==409||n>3)throw Error('GitHub báo lỗi '+r.status);await new Promise(function(f){setTimeout(f,700)})}}
    b=get('kaz_b');b[id]=q[id];put('kaz_b',b);var q2=get('kaz_q');delete q2[id];put('kaz_q',q2)}
+  var w=await gh('/contents/ds.txt',{raw:1},me.r.split('/')[0]+'/kaz-key');if(w.ok){var l=JSON.parse(td.decode(un((await w.text()).trim().split('.')[1]))).l;put('kaz_d',l);await rights(l)}
   if(K===me){var d=new Date();$('sy').textContent='Đã đồng bộ lúc '+z(d.getHours())+':'+z(d.getMinutes())}}
  catch(e){if(K===me)$('sy').textContent=(e instanceof TypeError?'Chưa có mạng.':e.message)+(left()?' Còn '+left()+' key chờ gửi về máy tính, đã lưu trong điện thoại.':'')}
  busy=false;if(K===me&&!$('ls').hidden)draw();if(again){again=false;sync()}}
 function draw(){var q=$('q').value.trim().toLowerCase(),all=list().reverse(),L=$('li'),now=iso(new Date()),nx=iso(new Date(Date.now()+30*864e5));L.textContent='';$('ct').textContent=all.length+' key đã cấp. Bấm vào một khách để chép lại key.';
- all.filter(function(r){return!q||r.slice(0,9).join(' ').toLowerCase().indexOf(q)>=0}).slice(0,200).forEach(function(r){var b=document.createElement('button'),x=un_vn(r[2]);b.className='k'+(x&&x<now?' old':x&&x<nx?' near':'');[['b',r[3]],['span',r[4]+(r[5]?' · '+r[5]:'')],['span',r[6]+' · thời hạn '+r[2]],['span',r[8]]].forEach(function(p){if(p[1]){var e=document.createElement(p[0]);e.textContent=p[1];b.append(e)}});b.onclick=async function(){await copy(r[9]);$('ct').textContent='Đã chép key của '+r[3]+'.'};L.append(b)})}
+ all.filter(function(r){return!q||r.slice(0,9).join(' ').toLowerCase().indexOf(q)>=0}).slice(0,200).forEach(function(r){var b=document.createElement('button'),x=un_vn(r[2]);b.className='k'+(r[2]==='Đã thu hồi'||x&&x<now?' old':x&&x<nx?' near':'');[['b',r[3]],['span',r[4]+(r[5]?' · '+r[5]:'')],['span',r[6]+' · thời hạn '+r[2]],['span',r[8]]].forEach(function(p){if(p[1]){var e=document.createElement(p[0]);e.textContent=p[1];b.append(e)}});b.onclick=async function(){await copy(r[9]);$('ct').textContent='Đã chép key của '+r[3]+'.'};L.append(b)})}
 function show(i){['set','lock','app'].forEach(function(x){$(x).hidden=x!==i})}
-function lock(){K=null;rows={};req=null;$('code').value=$('key').value=$('pw').value='';$('li').textContent='';$('inf').hidden=true;say('lm','');show('lock')}
+function lock(){K=null;rows={};R=null;req=null;$('code').value=$('key').value=$('pw').value='';$('li').textContent='';$('inf').hidden=true;say('lm','');show('lock')}
 function tab(l){$('ls').hidden=!l;$('mk').hidden=l;$('tt').textContent=l?'Khách hàng':'Tạo key';$('tab').textContent=l?'Tạo key':'Danh sách khách';if(l){draw();sync()}}
 $('sb').onclick=function(){var c=$('sc').value.replace(/\s+/g,'');if(!/^KAZSET\.[\w-]+\.[\w-]+$/.test(c))return say('sm','Mã cài đặt không đúng. Hãy chép lại đủ cả đoạn bắt đầu bằng KAZSET.','e');localStorage.setItem('kaz_set',c);$('sc').value='';show('lock')};
 $('lf').onsubmit=async function(v){v.preventDefault();$('lb').disabled=true;say('lm','Đang mở...');
- try{var k=await unlock(localStorage.getItem('kaz_set')||'',$('pw').value);rows={};var a=Object.assign({},get('kaz_b'),get('kaz_q'));for(var i in a)try{rows[i]=JSON.parse(await open_(k.k,a[i]))}catch(e){}K=k;$('pw').value='';show('app');tab(false);read();sync()}
+ try{var k=await unlock(localStorage.getItem('kaz_set')||'',$('pw').value);rows={};var a=Object.assign({},get('kaz_b'),get('kaz_q'));for(var i in a)try{rows[i]=JSON.parse(await open_(k.k,a[i]))}catch(e){}await rights(get('kaz_d'));K=k;$('pw').value='';show('app');tab(false);read();sync()}
  catch(e){say('lm','Mật khẩu không đúng, hoặc mã cài đặt bị chép thiếu.','e')}$('lb').disabled=false};
-$('rs').onclick=function(){var n=Object.keys(get('kaz_q')).length;if(confirm((n?'CHÚ Ý: còn '+n+' key chưa gửi về máy tính, sẽ bị xoá khỏi điện thoại.\n\n':'')+'Xoá cài đặt trên điện thoại này? Danh sách trên máy tính vẫn còn.')){['kaz_set','kaz_b','kaz_q'].forEach(function(k){localStorage.removeItem(k)});start()}};
+$('rs').onclick=function(){var n=Object.keys(get('kaz_q')).length;if(confirm((n?'CHÚ Ý: còn '+n+' key chưa gửi về máy tính, sẽ bị xoá khỏi điện thoại.\n\n':'')+'Xoá cài đặt trên điện thoại này? Danh sách trên máy tính vẫn còn.')){['kaz_set','kaz_b','kaz_q','kaz_d'].forEach(function(k){localStorage.removeItem(k)});start()}};
 $('lk').onclick=lock;$('tab').onclick=function(){tab($('ls').hidden)};$('q').oninput=draw;$('code').oninput=read;$('mkb').onclick=make;$('term').onclick=function(e){if(e.target.dataset.v)setTerm(e.target.dataset.v)};
 $('ps').onclick=async function(){try{$('code').value=await navigator.clipboard.readText();read()}catch(e){$('code').focus();say('msg','Hãy nhấn giữ vào ô trên rồi chọn Dán.')}};$('cl').onclick=function(){$('code').value='';read()};
 $('cp').onclick=async function(){await copy($('key').value);say('msg','Đã chép key.','ok')};$('sh').onclick=async function(){try{await navigator.share({text:$('key').value})}catch(e){if(e.name!=='AbortError'){await copy($('key').value);say('msg','Đã chép key, hãy dán vào Zalo.','ok')}}};
